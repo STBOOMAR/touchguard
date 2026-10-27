@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">触控卫士</string>
+    <string name="notif_channel_name">屏蔽运行状态</string>
+    <string name="notif_channel_desc">显示触控屏蔽是否正在运行（常驻通知，可随时暂停/停止）</string>
+    <string name="notif_title_on">触控卫士 · 屏蔽中</string>
+    <string name="notif_title_paused">触控卫士 · 已暂停</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_resume">恢复</string>
+    <string name="action_stop">停止</string>
+    <string name="tile_label">触控屏蔽</string>
+
+    <!-- 无障碍服务（只用于换窗口类型，不读屏） -->
+    <string name="a11y_service_label">触控卫士 · 覆盖设置界面</string>
+    <string name="accessibility_desc">仅用于把屏蔽窗口换成系统不隐藏的类型，好让「设置」这类界面也能屏蔽。本服务不读取屏幕内容、不代替你操作、不联网。</string>
+</resources>

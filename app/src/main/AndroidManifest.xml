@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 悬浮窗：核心能力，用于在坏区盖透明遮罩吞掉触摸 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 前台服务：让屏蔽常驻后台 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+ 必须为前台服务声明类型 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Android 13+ 前台服务通知需要该权限（拒绝也不影响服务运行） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 开机自启（可选） -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 引导用户把本应用加入电池优化白名单，避免被系统杀后台 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!--
+      收起通知栏（可选功能）。通知栏层级（实测 mBaseLayer=171000）高于任何第三方窗口，
+      遮罩盖不住它，只能「展开就收」。该权限为 normal 级，安装即授予。
+    -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- 刻意不申请 INTERNET：本应用完全离线，不联网 -->
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <!--
+          screenOrientation="portrait"：设置界面**锁竖屏**。
+          原因：选格覆盖层与检测遮罩都是 1:1 按「当前屏幕像素」铺满的，
+          竖屏/横屏的格子尺寸、归一化坐标全都不同；一旦转屏，
+          正在编辑的网格会跟着变，用户看到的和手里的对不上。
+          锁定后设置界面永远用竖屏那一套坐标，稳定可预期。
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 持有遮罩窗口的前台服务 -->
+        <service
+            android:name=".BlockerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a passive transparent overlay window alive that swallows touches inside a user-defined screen region, working around a physically damaged touch panel. No data collection, no network." />
+        </service>
+
+        <!-- 开机自启（仅在用户开启「开机自动启动」时生效） -->
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          无障碍服务：**只为换一种窗口类型**，不读屏、不代操作。
+
+          原因（真机实测）：系统设置、安装器、权限管理页持有
+          android.permission.HIDE_NON_SYSTEM_OVERLAY_WINDOWS，一旦它们在前台，
+          WindowManager 就把所有第三方 TYPE_APPLICATION_OVERLAY 窗口强制隐藏
+          （WindowState.mForceHideNonSystemOverlayWindow=true），表现为「设置里屏蔽不生效」。
+          该策略只匹配 TYPE_APPLICATION_OVERLAY；无障碍服务的
+          TYPE_ACCESSIBILITY_OVERLAY 不在其列，且层级远高于普通界面。
+
+          exported 必须为 true 供系统绑定，但受 BIND_ACCESSIBILITY_SERVICE 权限保护。
+        -->
+        <service
+            android:name=".TouchGuardAccessibilityService"
+            android:exported="true"
+            android:label="@string/a11y_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- 快捷设置磁贴：下拉通知栏即可一键开关 -->
+        <service
+            android:name=".GuardTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>

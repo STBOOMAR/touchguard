@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  无障碍服务配置。
+
+  ⚠️ 本应用**不使用**无障碍去「读屏」或「代操作」。只借这个身份做两件事：
+    1. 用 TYPE_ACCESSIBILITY_OVERLAY 类型挂屏蔽窗口 —— 系统设置、安装器、权限页等
+       持有 HIDE_NON_SYSTEM_OVERLAY_WINDOWS 的界面会强制隐藏第三方悬浮窗，
+       但只针对 TYPE_APPLICATION_OVERLAY，无障碍窗口不在其列。
+    2. 监听通知栏展开事件，随后自动收起（通知栏层级高于任何第三方窗口，盖不住）。
+
+  因此 canRetrieveWindowContent 明确设为 false：不需要读任何界面内容。
+  事件只取窗口状态变化（判断是不是通知栏），notificationTimeout 设 100ms 足够。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/accessibility_desc"
+    android:notificationTimeout="100"
+    android:settingsActivity="com.touchguard.app.MainActivity" />

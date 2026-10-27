@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1565C0</color>
+    <color name="primary_dark">#0D47A1</color>
+    <color name="accent">#E53935</color>
+    <color name="bg">#F4F5F7</color>
+    <color name="block_fill">#66E53935</color>
+    <color name="block_stroke">#E53935</color>
+    <color name="screen_mock">#FFFFFF</color>
+    <color name="screen_grid">#E0E0E0</color>
+</resources>

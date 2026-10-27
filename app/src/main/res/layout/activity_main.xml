@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  布局要点：
+  1) 顶部这一块**固定不滚动**，放两样东西：
+     · 编辑锁（防鬼触改乱坏区配置）；
+     · 总开关「启用屏蔽」——这是安全阀（锁屏解不开时唯一的退路），
+       必须永远点得到、永远待在屏幕顶部的安全区，所以**不放进滚动列表**
+       （放进列表就意味着要滚动，滚到一半它可能正好落进坏区）。
+  2) 系统栏避让由 MainActivity.applyWindowInsets() 在根布局上加 padding 完成
+     （Android 15+ 强制 edge-to-edge，不加就会被状态栏压住）。
+  3) 本页不再放任何「大面积拖动/点选」控件——坏区就在屏幕中部，
+     在这里放大控件等于把控件放在坏屏上。选格全部移到全屏 1:1 覆盖层里做。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- ============ 固定顶部栏：编辑锁 + 总开关 ============ -->
+    <LinearLayout
+        android:id="@+id/lockBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#EEEEEE"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvLock"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#222222"
+                android:textSize="13sp"
+                android:text="🔒 已锁定（防鬼触改乱坏区配置）" />
+
+            <Button
+                android:id="@+id/btnUnlock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:textSize="13sp"
+                android:text="长按解锁" />
+        </LinearLayout>
+
+        <!-- 总开关：永远在安全区、永远可用（不受编辑锁影响） -->
+        <Switch
+            android:id="@+id/swEnable"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="启用屏蔽（常驻后台）"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="11sp"
+            android:textColor="#555555" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusableInTouchMode="true"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- ============ 1. 坏区 ============ -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="① 坏区"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/tvMaskInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:textColor="#222222"
+                android:lineSpacingExtra="3dp"
+                android:paddingBottom="10dp" />
+
+            <Button
+                android:id="@+id/btnOpenEditor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:textSize="16sp"
+                android:text="打开全屏选格（与屏幕同大）" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#666666"
+                android:lineSpacingExtra="2dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="进入后屏幕会显示 12 列 × 24 行的网格，格子和真实屏幕一样大，行号/列号就是屏幕上的真实位置。\n里面靠光标 + 顶部大按钮选格子，也可以用音量键上下移动；网格区域不响应触摸——坏屏上点了也没用。" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnExpand"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:text="外扩一圈" />
+                <Button
+                    android:id="@+id/btnShrink"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:text="内缩一圈" />
+                <Button
+                    android:id="@+id/btnUndo"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:text="撤销" />
+                <Button
+                    android:id="@+id/btnClearMask"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:text="清空" />
+                <Button
+                    android:id="@+id/btnDropClip"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:text="删范围框" />
+            </LinearLayout>
+
+            <!-- ============ 2. 自动检测坏区 ============ -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="② 自动检测坏区（推荐先用这个）"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:paddingTop="20dp"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="#666666"
+                android:lineSpacingExtra="2dp"
+                android:text="点「开始检测」后，屏幕会被遮罩盖住约 20 秒。\n期间请把手指拿开——你没碰，那这 20 秒里收到的每一次触摸就都是坏区自己冒出来的。\n遮罩上带着行号/列号，当场就能看出坏区落在第几行。\n检测完会直接给出「所有包含故障点的格子」，采用即可。\n随时可按屏幕上的「停止」，或按 Home 键退出。" />
+
+            <Button
+                android:id="@+id/btnDetect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="开始检测" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnDetectSuggest"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="13sp"
+                    android:text="按累计结果重选" />
+                <Button
+                    android:id="@+id/btnDetectClear"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="13sp"
+                    android:text="清空检测数据" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvDetectStats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="#666666"
+                android:lineSpacingExtra="2dp"
+                android:paddingTop="4dp" />
+
+            <!-- ============ 3. 权限 ============ -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="③ 悬浮窗权限"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:paddingTop="20dp"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/tvPermission"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:paddingBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnGrant"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="授予悬浮窗权限" />
+
+            <!-- ============ 4. 选项 ============ -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="④ 选项"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:paddingTop="20dp"
+                android:paddingBottom="4dp" />
+
+            <!--
+              ⭐ 为什么需要这一项（真机实测）：
+              系统设置 / 安装器 / 权限页持有 HIDE_NON_SYSTEM_OVERLAY_WINDOWS，
+              一旦它们在前台，系统会把普通悬浮窗**强制隐藏**（不是被遮挡，是策略隐藏）。
+              换成无障碍窗口（TYPE_ACCESSIBILITY_OVERLAY）才盖得住。
+              默认关：多数界面普通悬浮窗就够，少一个重权限。
+            -->
+            <Switch
+                android:id="@+id/swA11y"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="覆盖系统设置界面（需无障碍权限）"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvA11y"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#666666"
+                android:lineSpacingExtra="2dp"
+                android:paddingTop="2dp" />
+
+            <Button
+                android:id="@+id/btnA11ySettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:text="打开无障碍设置（开启「触控卫士 · 覆盖设置界面」）" />
+
+            <Switch
+                android:id="@+id/swCollapseShade"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="通知栏一展开就自动收起"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#888888"
+                android:lineSpacingExtra="2dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="6dp"
+                android:text="通知栏的层级比任何第三方窗口都高，遮罩盖不住它，只能「展开就收」。\n注意：这会把你正常下拉通知栏也一并收掉，只在鬼触确实爱拉通知栏时才开。" />
+
+            <Switch
+                android:id="@+id/swAutoPause"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="锁屏 / 熄屏时自动暂停（强烈建议开启）"
+                android:textSize="15sp" />
+
+            <Switch
+                android:id="@+id/swTint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="显示半透明提示（便于确认屏蔽位置）"
+                android:textSize="15sp" />
+
+            <Switch
+                android:id="@+id/swBoot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="开机自动启动"
+                android:textSize="15sp" />
+
+            <!-- ============ 5. 后台保活 ============ -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="⑤ 后台保活"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:paddingTop="20dp"
+                android:paddingBottom="4dp" />
+
+            <Button
+                android:id="@+id/btnBattery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="允许后台运行（加入电池优化白名单）" />
+
+            <TextView
+                android:id="@+id/tvBattery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="#666666"
+                android:paddingTop="4dp"
+                android:paddingBottom="16dp" />
+
+            <!-- ============ 6. 说明 ============ -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#888888"
+                android:lineSpacingExtra="3dp"
+                android:text="说明：\n· 屏蔽原理：在选中的格子上盖一层完全透明、但会「吃掉」触摸的悬浮窗，让鬼触/乱跳到不了下面的应用。\n· 选中的格子会合并成尽量少的矩形，每个矩形一个窗口；选得太碎会超过窗口上限，用「外扩一圈」把碎格连起来。\n· 「范围框」是一把可以拖到亚格精度的剪刀：最终屏蔽区 = 选格 ∩ 范围框。想把范围收小就拖小它。\n· 坏区固定在屏幕玻璃上，所以屏幕内容横过来时，屏蔽区会跟着转 90° 继续盖住同一块玻璃（竖屏的横带 → 横屏的竖带）。设置界面本身锁竖屏，你只需要编辑竖屏这一套。\n· 状态栏 / 导航栏区域无法屏蔽（系统层级更高），全屏应用下可以。\n· 锁屏时若开着「自动暂停」，会先撤掉遮罩，保证一定能解锁。\n· 本应用不联网、不收集任何数据。" />
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
